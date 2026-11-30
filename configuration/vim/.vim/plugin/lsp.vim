@@ -277,3 +277,12 @@ if executable('likec4')
       \ 'before_init': function('<SID>NullifyProcessIfDescendant', ['likec4']),
       \ })
 endif
+
+if executable('roc')
+   au User lsp_setup call lsp#register_server({
+      \ 'name': 'roc',
+      \ 'cmd': ['roc', 'experimental-lsp'],
+      \ 'root_uri': { server_info-><SID>NearestParentWithOrPwd([]) },
+      \ 'whitelist': ['roc'],
+      \ })
+endif
