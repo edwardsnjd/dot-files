@@ -1,0 +1,13 @@
+[language-server.roc]
+command = "roc"
+args = ["experimental-lsp"]
+
+[[language]]
+name = "roc"
+scope = "source.roc"
+file-types = ["roc"]
+shebangs = ["roc"]
+comment-token = "#"
+indent = { tab-width = 4, unit = "    " }
+language-servers = ["roc"]
+auto-format = true
