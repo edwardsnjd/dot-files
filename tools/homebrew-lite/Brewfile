@@ -4,6 +4,7 @@ tap "docker/tap", trusted: true
 tap "github/gh", trusted: true
 tap "netbirdio/tap", trusted: true
 tap "okf-memory/tap"
+tap "roc-lang/roc"
 tap "superradcompany/tap"
 tap "sveinbjornt/hear", "https://github.com/sveinbjornt/hear", trusted: true
 tap "xwmx/taps", trusted: true
@@ -11,6 +12,8 @@ tap "xwmx/taps", trusted: true
 brew "gnupg"
 # Email client that runs in your terminal
 brew "aerc"
+# Markdown‑native Task Manager & Kanban visualizer for any Git repository
+brew "backlog-md"
 # Bourne-Again SHell, a UNIX command interpreter
 brew "bash"
 # Clone of cat(1) with syntax highlighting and Git integration
@@ -171,6 +174,8 @@ brew "watch"
 brew "anomalyco/tap/opencode-v2"
 # Domain-neutral, Git-native persistent project memory for AI agents (OKF v0.2)
 brew "okf-memory/tap/okf", trusted: true
+# Fast, friendly, functional programming language
+brew "roc-lang/roc/roc", trusted: true
 # Spins up lightweight VMs in milliseconds from SDKs
 brew "superradcompany/tap/microsandbox", trusted: true
 # Command line interface for the built-in speech recognition and transcription capabilities in macOS.
@@ -184,7 +189,9 @@ cask "diffusionbee"
 cask "dotnet-sdk"
 # Web browser
 cask "firefox"
+# Monospaced coding face with a tall lowercase and programming ligatures
 cask "font-jetbrains-mono"
+# Text fonts metrically compatible with Arial, Times New Roman and Courier New
 cask "font-liberation"
 # Kext-less implementation of FUSE
 cask "fuse-t"
@@ -214,5 +221,6 @@ cask "docker/tap/sbx", trusted: true
 cask "signal"
 # Mesh VPN client
 cask "zerotier-one"
+npm "groma.md"
 npm "pnpm"
 npm "readability-cli"
