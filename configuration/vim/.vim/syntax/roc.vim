@@ -9,8 +9,7 @@ let s:cpo_save = &cpo
 set cpo&vim
 
 " Comments -------------------------------------------------------------
-syn region  rocComment      start="//"  end="$"    contains=rocTodo,rocCommentBlock,@Spell
-syn region  rocCommentBlock start="/\*" end="\*/"  contains=rocCommentBlock,rocTodo,@Spell
+syn region  rocComment      start="#"  end="$"    contains=rocTodo,rocCommentBlock,@Spell
 syn keyword rocTodo        contained TODO FIXME XXX HACK NOTE
 
 " Literals -------------------------------------------------------------
