@@ -4,6 +4,7 @@ tap "buildkite/buildkite", trusted: true
 tap "docker/tap", trusted: true
 tap "jetbrains/utils", "https://github.com/JetBrains/homebrew-utils", trusted: true
 tap "ngrok/ngrok", trusted: true
+tap "roc-lang/roc"
 tap "superradcompany/tap"
 tap "tool3/tap", trusted: { formulae: ["chartscii"] }
 tap "visidata/vd", "https://github.com/visidata/homebrew-vd.git", trusted: true
@@ -267,6 +268,8 @@ brew "zlib"
 brew "anomalyco/tap/opencode"
 # Work with Buildkite from the command-line
 brew "buildkite/buildkite/bk@3", trusted: true
+# Fast, friendly, functional programming language
+brew "roc-lang/roc/roc", trusted: true
 # Spins up lightweight VMs in milliseconds from SDKs
 brew "superradcompany/tap/microsandbox", trusted: true
 # Password manager that keeps all passwords secure behind one password
@@ -277,6 +280,7 @@ cask "1password-cli"
 cask "brave-browser"
 # Automated testing of webapps for Google Chrome
 cask "chromedriver"
+# Monospaced coding face with a tall lowercase and programming ligatures
 cask "font-jetbrains-mono"
 # Kext-less implementation of FUSE
 cask "fuse-t"
