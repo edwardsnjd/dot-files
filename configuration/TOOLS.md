@@ -568,7 +568,7 @@ Example: `echo "Very long string" | ./truncate 10`
 
 ### underline-headers
 
-Automatically underline markdown-style headers.
+Underline the first N lines of input (default 1).
 
 Example: `cat notes.md | ./underline-headers`
 
@@ -676,7 +676,7 @@ Example: `./list-fzf-keys`
 
 List all readline keybindings.
 
-Example: `./list-readline-keys`
+Example: `source list-readline-keys`
 
 ### npm-run
 
@@ -770,7 +770,7 @@ Reads the decision state from stdin and a JSON array of questions from file desc
 
 Environment variable: `DECISION_MODEL` (default: `d1`).
 
-Example: `echo "state" | decide 3< questions.json`
+Example: `echo "state" | ./decide 3< questions.json`
 
 See [`ollama`](ollama) subsection.
 
@@ -858,7 +858,7 @@ See [`pi`](pi) subsection.
 
 Generate a Graphviz DOT graph from a pi agent session JSONL file.
 
-Example: `pi-session-to-dot session.jsonl | dot -Tsvg > session.svg`
+Example: `./pi-session-to-dot session.jsonl | dot -Tsvg > session.svg`
 
 See [`pi`](pi) subsection.
 
@@ -952,7 +952,7 @@ Example: `./speed-test`
 
 Monitor the availability of various SSH hosts.
 
-Example: `./ssh-hosts-status`
+Example: `./ssh-hosts-status ~/.ssh/config`
 
 ### wifi
 
@@ -1258,7 +1258,7 @@ Example: `./save-to-pocket "https://example.com"`
 
 Perform web searches using the Perplexity API.
 
-Example: `PERPLEXITY_API_KEY=sk-... web-search "what is the capital of France"`
+Example: `PERPLEXITY_API_KEY=sk-... ./web-search "what is the capital of France"`
 
 ### web-fetch
 
