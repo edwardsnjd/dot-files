@@ -262,7 +262,7 @@ Example: `./gh-prs owner/repo [author]`
 
 Convert GitHub PR list to TSV format.
 
-Example: `./gh-prs | ./gh-prs-to-tsv`
+Example: `./gh-search-prs "refactor" | ./gh-prs-to-tsv`
 
 ### gh-search-prs
 
@@ -302,7 +302,7 @@ Example: `./new-note`
 
 Lightweight bash-based Pomodoro timer.
 
-Example: `./pomo.sh`
+Example: `./pomo.sh start`
 
 ### simple-pomodoro
 
@@ -348,7 +348,7 @@ Example: `./workflowy-browser`
 
 Browse leisure nodes in Workflowy.
 
-Example: `./browse-leisure WORKFLOWY_LEISURE_NODE_ID=<node-id>`
+Example: `WORKFLOWY_LEISURE_NODE_ID=<node-id> ./browse-leisure`
 
 ### workflowy-ingestion
 
@@ -370,7 +370,7 @@ Example: `./ingest`
 
 Search Workflowy backups for a query and format results.
 
-Example: `./workflowy-backup-search "project"`
+Example: `./workflowy-backup-search "project" < backup.json`
 
 ### add-bookmark
 
@@ -433,12 +433,6 @@ Safe version of `nb search` that falls back to listing all notes.
 Example: `./nb-search "query"`
 
 See [`nb`](nb) subsection.
-
-### docker-ical-to-json
-
-Converts an ICS calendar file into JSON.
-
-Example: `./docker-ical-to-json < cal.ics > cal.json`
 
 ---
 
@@ -621,6 +615,12 @@ Example: `./docker-asciicast2gif demo.cast`
 Run the Elm compiler within a Docker container.
 
 Example: `./docker-elm make src/Main.elm`
+
+### docker-ical-to-json
+
+Converts an ICS calendar file into JSON.
+
+Example: `./docker-ical-to-json < cal.ics > cal.json`
 
 ### docker-mmdc
 
