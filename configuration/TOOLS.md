@@ -76,7 +76,7 @@ Example: `./git-browse-log2`
 
 Browse different versions of a git tag.
 
-Example: `./git-browse-tag-versions`
+Example: `./git-browse-tag-versions parse_config`
 
 ### git-commit-files
 
