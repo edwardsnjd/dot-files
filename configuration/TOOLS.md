@@ -76,7 +76,7 @@ Example: `./git-browse-log2`
 
 Browse different versions of a git tag.
 
-Example: `./git-browse-tag-versions v1.0.0`
+Example: `./git-browse-tag-versions`
 
 ### git-commit-files
 
@@ -124,8 +124,7 @@ Example: `./git-count-contributors`
 
 Visual diff tool for images in a git repository.
 
-Example: `git config --global diff.driver git-diff-img`
-Example: `git diff old.png new.png`
+Example: `git config diff.img.command git-diff-img` with `*.png diff=img` in `.gitattributes`
 
 ### git-exec
 
@@ -153,7 +152,7 @@ Example: `./git-graphviz | dot -Tpng -o graph.png`
 
 ### git-graphviz-all
 
-Generate Graphviz visualizations for all git refs.
+Generate Graphviz visualizations of all git objects.
 
 Example: `./git-graphviz-all`
 
@@ -221,7 +220,7 @@ Example: `./git-related-files-chart`
 
 ### git-repo-stats
 
-Comprehensive repository statistics (LOC, authors).
+Print stats about every commit in a Git repository.
 
 Example: `./git-repo-stats`
 
@@ -247,7 +246,7 @@ Example: `./tags-context path/to/file.c 42`
 
 Opinionated git log to show renames.
 
-Example: `./git-file-commits <path> [<tformat>]`
+Example: `./git-file-commits README.md`
 
 ---
 
