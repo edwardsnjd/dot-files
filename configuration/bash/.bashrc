@@ -57,6 +57,14 @@ export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
 # End NVM
 # Note: NVM will not be ready until after it's been called once with `nvm ...`
 
+# pnpm
+export PNPM_HOME="${XDG_DATA_HOME}/pnpm"
+case ":$PATH:" in
+  ":$PNPM_HOME/bin:"*) ;;
+  *) export PATH="$PNPM_HOME/bin:$PATH" ;;
+esac
+# pnpm end
+
 # RVM: Load *as a function* (cost ~150ms)
 [ -f "$HOME/.rvm/scripts/rvm" ] && source "$HOME/.rvm/scripts/rvm"
 
