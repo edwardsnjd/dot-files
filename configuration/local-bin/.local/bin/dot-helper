@@ -38,7 +38,7 @@ function Main() {
     dot)
       exiftool -b -PNG:Source "$path" -s -s -s ;;
     *)
-      echo "Unknown command: $command" >&2 exit 1 ;;
+      echo "Unknown command: $command" >&2; exit 1 ;;
   esac
 }
 
