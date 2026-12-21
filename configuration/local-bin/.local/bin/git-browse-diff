@@ -26,6 +26,7 @@ function GitBrowseDiff {
       --layout=reverse \
       --header "$header" \
       --preview "$preview" \
+      --preview-window="wrap" \
       --bind "ctrl-/:change-preview-window(bottom|hidden|default)" \
       --bind="alt-enter:execute($delta)" \
       --bind="enter:execute($details)" \
