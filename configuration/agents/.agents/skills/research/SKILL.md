@@ -5,7 +5,7 @@ description: Use this skill when you need to research a topic and it's likely to
 
 # Research
 
-Researching involves lots of depth and breadth so you need to constantly try to keep track of the big picture, and delegate ALL work to subagents (see the `subagent` skill).
+Researching involves lots of depth and breadth so you need to constantly try to keep track of the big picture, and delegate ALL work to subagents (see `../delegating/SKILL.md`).
 
 Never assume you already know the answer.  You need to actively look for all viewpoints and evidence both for and against your hypothesis.
 
