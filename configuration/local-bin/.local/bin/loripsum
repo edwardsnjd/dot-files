@@ -14,6 +14,6 @@
 #     - The average length of a paragraph.
 
 number="${1:-1}"
-size="${1:-medium}"
+size="${2:-medium}"
 
 curl "https://loripsum.net/api/${number}/${size}/plaintext"
