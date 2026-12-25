@@ -192,6 +192,8 @@ function! s:AcceptSuggestion()
     let new_cursor_line = suggestion.line + len(new_lines) - 1
     let new_cursor_col = len(new_lines[-1]) - len(after_cursor) + 1
     call cursor(new_cursor_line, new_cursor_col)
+
+    call s:NextSuggestion()
   endif
 endfunction
 
@@ -222,6 +224,8 @@ function! s:AcceptSuggestionWord()
     " Set cursor to end of the accepted chunk
     let new_cursor_col = len(before_cursor) + len(chunk) + 1
     call cursor(suggestion.line, new_cursor_col)
+
+    call s:NextSuggestion()
   endif
 endfunction
 
