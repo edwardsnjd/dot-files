@@ -197,6 +197,36 @@ function! s:AcceptSuggestion()
   endif
 endfunction
 
+" Accept first word of current suggestion
+function! s:AcceptSuggestionWord()
+  if !exists('b:llm_complete_suggestion')
+    return
+  endif
+
+  let suggestion = b:llm_complete_suggestion
+  call s:ClearSuggestion()
+
+  if len(suggestion.lines) > 0
+    " Get current suggestion line content
+    let current_line_text = getline(suggestion.line)
+    let before_cursor = current_line_text[:suggestion.col-2]
+    let after_cursor = current_line_text[suggestion.col-1:]
+
+    " Extract the first token of the suggestion with its trailing whitespace
+    let chunk = matchstr(suggestion.lines[0], '\s*\S\+\s*')
+
+    " Build new line content with the accepted chunk
+    let new_line_content = before_cursor . chunk . after_cursor
+
+    " Set the current line with the new content
+    call setline(suggestion.line, new_line_content)
+
+    " Set cursor to end of the accepted chunk
+    let new_cursor_col = len(before_cursor) + len(chunk) + 1
+    call cursor(suggestion.line, new_cursor_col)
+  endif
+endfunction
+
 function! s:QueueNextSuggestion()
   call timer_start(5, function('s:RequestSuggestion'))
 endfunction
@@ -256,15 +286,18 @@ command! AICompleteDisable call s:DisableCurrentBuffer()
 command! AICompleteToggle call s:ToggleCurrentBuffer()
 command! AICompleteSuggest call s:NextSuggestion()
 command! AICompleteAccept call s:AcceptSuggestion()
+command! AICompleteAcceptWord call s:AcceptSuggestionWord()
 command! AICompleteDismiss call s:ClearSuggestion()
 
 " Mappings:
 inoremap <Plug>(AICompleteSuggest) <Cmd>AICompleteSuggest<CR>
 inoremap <Plug>(AICompleteAccept)  <Cmd>AICompleteAccept<CR>
+inoremap <Plug>(AICompleteAcceptWord) <Cmd>AICompleteAcceptWord<CR>
 inoremap <Plug>(AICompleteDismiss) <Cmd>AICompleteDismiss<CR>
 
 " Suggested key mappings:
 "inoremap <C-x><C-u> <Plug>(AICompleteSuggest)
 "inoremap <C-l>      <Plug>(AICompleteSuggest)
 "inoremap <C-y>      <Plug>(AICompleteAccept)
+"inoremap <C-b>      <Plug>(AICompleteAcceptWord)
 "inoremap <C-e>      <Plug>(AICompleteDismiss)

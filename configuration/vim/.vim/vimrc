@@ -443,11 +443,13 @@ function! <SID>LocalCompletionToggle()
     inoremap <buffer> <C-x><C-u>   <Plug>(AICompleteSuggest)
     inoremap <buffer> <C-l>        <Plug>(AICompleteSuggest)
     inoremap <buffer> <C-y>        <Plug>(AICompleteAccept)
+    inoremap <buffer> <C-b>        <Plug>(AICompleteAcceptWord)
     inoremap <buffer> <C-e>        <Plug>(AICompleteDismiss)
     inoremap <buffer> <expr> <Tab> AcceptSuggestionOrTab()
   else
     iunmap <buffer> <C-l>
     iunmap <buffer> <C-y>
+    iunmap <buffer> <C-b>
     iunmap <buffer> <C-e>
     iunmap <buffer> <Tab>
   endif
