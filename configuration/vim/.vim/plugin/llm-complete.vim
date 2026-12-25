@@ -157,11 +157,9 @@ function! AcceptSuggestionOrTab()
   let suggestion = b:llm_complete_suggestion
   call s:ClearSuggestion()
 
-  return
-        \ "\<C-o>:let b:old_paste=&paste\<CR>" .
-        \ "\<C-o>:set paste\<CR>" .
-        \ join(suggestion.lines, "\n") .
-        \ "\<C-o>:let &paste=b:old_paste\<CR>"
+  " Insert verbatim via register; typeahead/paste mode mangles whitespace
+  call setreg('z', join(suggestion.lines, "\n"))
+  return "\<C-r>\<C-o>z"
 endfunction
 
 " Accept current suggestion
