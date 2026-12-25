@@ -20,14 +20,17 @@ set -o errexit
 set -o pipefail
 #set -o xtrace
 
-DEFAULT_MODEL="qwen3.5-code"
+DEFAULT_MODEL="qwen2.5-coder:1.5b"
 SELECTED_MODEL="${COMPLETION_MODEL:-${MODEL:-$DEFAULT_MODEL}}"
+
+DEFAULT_HOST="http://localhost:11434"
+HOST="${COMPLETION_HOST:-$DEFAULT_HOST}"
 
 Main() {
   BuildPrompt $SELECTED_MODEL \
-    | llm-run --no-think -m "$SELECTED_MODEL" \
-    | sed -E 's/<EOT>//' \
-    | sed -E '/^```/d'
+    | BuildJsonPrompt $SELECTED_MODEL \
+    | curl --silent --show-error "${HOST}/api/generate" -d @- \
+    | jq -r '.response'
 }
 
 function BuildPrompt() {
@@ -46,6 +49,7 @@ function BuildPrompt() {
       | "qwen3-coder-code:latest" \
       | "qwen3.5-code" \
       | "qwen3.5-code:latest" \
+      | "qwen2.5-coder:1.5b" \
       ) BuildQwenCodePrompt ;;
     *) BuildDefaultPrompt ;;
   esac
@@ -59,6 +63,25 @@ function BuildLlamaCodePrompt() {
 function BuildQwenCodePrompt() {
   sed -E '1s/^/<|fim_prefix|>/; s/<@CURSOR@>/<|fim_suffix|>/;'
   printf "<|fim_middle|>"
+}
+
+function BuildJsonPrompt() {
+  local model="$1"
+
+  jq \
+    --null-input \
+    --arg m "$model" \
+    --arg p "$(cat)" \
+    '{
+       model: $m,
+       prompt: $p,
+       raw: true,
+       stream: false,
+       options: {
+         temperature: 0.3,
+         num_predict: 10,
+       }
+    }'
 }
 
 function BuildDefaultPrompt() {
