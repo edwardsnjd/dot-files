@@ -32,7 +32,7 @@ function! s:EnableCurrentBuffer()
   augroup VimAIComplete
     autocmd! * <buffer>
     autocmd InsertLeave <buffer> call s:ClearSuggestion()
-    autocmd TextChangedI <buffer> call s:ClearSuggestion()
+    autocmd TextChangedI <buffer> call s:ClearSuggestionIfTextChanged()
   augroup END
 
   call s:EnsureGhostTextProperty()
@@ -86,11 +86,14 @@ function! s:EnsureGhostTextProperty()
 endfunction
 
 function! s:DisplayInlineGhostText(suggestion)
-  call prop_add(a:suggestion.line, a:suggestion.col, {
-        \ 'type': s:prop_type_name,
-        \ 'bufnr': a:suggestion.bufnr,
-        \ 'text': a:suggestion.lines[0],
-        \ })
+  " Empty virtual text renders as garbage
+  if !empty(a:suggestion.lines[0])
+    call prop_add(a:suggestion.line, a:suggestion.col, {
+          \ 'type': s:prop_type_name,
+          \ 'bufnr': a:suggestion.bufnr,
+          \ 'text': a:suggestion.lines[0],
+          \ })
+  endif
 
   for i in range(1, len(a:suggestion.lines) - 1)
     call prop_add(a:suggestion.line, 0, {
@@ -134,6 +137,14 @@ function! s:DisplaySuggestion(suggestion)
         \ }
 
   call s:DisplayInlineGhostText(b:llm_complete_suggestion)
+  let b:llm_complete_suggestion.changedtick = b:changedtick
+endfunction
+
+function! s:ClearSuggestionIfTextChanged()
+  if exists('b:llm_complete_suggestion')
+        \ && b:llm_complete_suggestion.changedtick != b:changedtick
+    call s:ClearSuggestion()
+  endif
 endfunction
 
 function! s:ClearSuggestion()
@@ -162,71 +173,39 @@ function! AcceptSuggestionOrTab()
   return "\<C-r>\<C-o>z"
 endfunction
 
-" Accept current suggestion
-function! s:AcceptSuggestion()
+" Accept the start of the suggestion matching pattern; keep the rest as ghost text
+function! s:AcceptSuggestionMatching(pattern)
   if !exists('b:llm_complete_suggestion')
     return
   endif
 
-  let suggestion = b:llm_complete_suggestion
+  let suggestion = join(b:llm_complete_suggestion.lines, "\n")
   call s:ClearSuggestion()
 
-  if len(suggestion.lines) > 0
-    " Get current suggestion line content
-    let current_line_text = getline(suggestion.line)
-    let before_cursor = current_line_text[:suggestion.col-2]
-    let after_cursor = current_line_text[suggestion.col-1:]
+  let accepted = matchstr(suggestion, a:pattern)
+  call s:InsertAtCursor(accepted)
 
-    " Build list of new lines to replace current target line
-    let new_lines = copy(suggestion.lines)
-    let new_lines[0] = before_cursor . new_lines[0]
-    let new_lines[-1] = new_lines[-1] . after_cursor
-
-    " Set the current line (setline), insert any other lines
-    call setline(suggestion.line, new_lines[0])
-    if len(new_lines) > 1
-      call append(suggestion.line, new_lines[1:])
-    endif
-
-    " Set cursor to end of last suggested content (on last line)
-    let new_cursor_line = suggestion.line + len(new_lines) - 1
-    let new_cursor_col = len(new_lines[-1]) - len(after_cursor) + 1
-    call cursor(new_cursor_line, new_cursor_col)
-
-    call s:NextSuggestion()
+  let remainder = suggestion[len(accepted):]
+  if empty(remainder)
+    call s:QueueNextSuggestion()
+  else
+    call s:DisplaySuggestion(remainder)
   endif
 endfunction
 
-" Accept first word of current suggestion
-function! s:AcceptSuggestionWord()
-  if !exists('b:llm_complete_suggestion')
-    return
-  endif
+function! s:InsertAtCursor(text)
+  let line = getline('.')
+  let before_cursor = strpart(line, 0, col('.') - 1)
+  let after_cursor = strpart(line, col('.') - 1)
 
-  let suggestion = b:llm_complete_suggestion
-  call s:ClearSuggestion()
+  let new_lines = split(a:text, "\n", 1)
+  let new_lines[0] = before_cursor . new_lines[0]
+  let cursor_col = len(new_lines[-1]) + 1
+  let new_lines[-1] .= after_cursor
 
-  if len(suggestion.lines) > 0
-    " Get current suggestion line content
-    let current_line_text = getline(suggestion.line)
-    let before_cursor = current_line_text[:suggestion.col-2]
-    let after_cursor = current_line_text[suggestion.col-1:]
-
-    " Extract the first token of the suggestion with its trailing whitespace
-    let chunk = matchstr(suggestion.lines[0], '\s*\S\+\s*')
-
-    " Build new line content with the accepted chunk
-    let new_line_content = before_cursor . chunk . after_cursor
-
-    " Set the current line with the new content
-    call setline(suggestion.line, new_line_content)
-
-    " Set cursor to end of the accepted chunk
-    let new_cursor_col = len(before_cursor) + len(chunk) + 1
-    call cursor(suggestion.line, new_cursor_col)
-
-    call s:NextSuggestion()
-  endif
+  call setline('.', new_lines[0])
+  call append('.', new_lines[1:])
+  call cursor(line('.') + len(new_lines) - 1, cursor_col)
 endfunction
 
 function! s:QueueNextSuggestion()
@@ -287,13 +266,20 @@ command! AICompleteEnable call s:EnableCurrentBuffer()
 command! AICompleteDisable call s:DisableCurrentBuffer()
 command! AICompleteToggle call s:ToggleCurrentBuffer()
 command! AICompleteSuggest call s:NextSuggestion()
-command! AICompleteAccept call s:AcceptSuggestion()
-command! AICompleteAcceptWord call s:AcceptSuggestionWord()
+" Everything: any character including newline (\_.), as many as possible
+command! AICompleteAccept call s:AcceptSuggestionMatching('\v\_.*')
+" Line: all characters up to the first newline, plus the newline if present (\n?)
+command! AICompleteAcceptLine call s:AcceptSuggestionMatching('\v^[^\n]*\n?')
+" Word: leading whitespace including newlines (\_s*), one or more word
+" characters, then trailing spaces or tabs on the same line.
+" Not \S: in Vim it also matches newline, so a word would run onto the next line.
+command! AICompleteAcceptWord call s:AcceptSuggestionMatching('\v^\_s*[^ \t\n]+[ \t]*')
 command! AICompleteDismiss call s:ClearSuggestion()
 
 " Mappings:
 inoremap <Plug>(AICompleteSuggest) <Cmd>AICompleteSuggest<CR>
 inoremap <Plug>(AICompleteAccept)  <Cmd>AICompleteAccept<CR>
+inoremap <Plug>(AICompleteAcceptLine) <Cmd>AICompleteAcceptLine<CR>
 inoremap <Plug>(AICompleteAcceptWord) <Cmd>AICompleteAcceptWord<CR>
 inoremap <Plug>(AICompleteDismiss) <Cmd>AICompleteDismiss<CR>
 
@@ -302,4 +288,5 @@ inoremap <Plug>(AICompleteDismiss) <Cmd>AICompleteDismiss<CR>
 "inoremap <C-l>      <Plug>(AICompleteSuggest)
 "inoremap <C-y>      <Plug>(AICompleteAccept)
 "inoremap <C-b>      <Plug>(AICompleteAcceptWord)
+"inoremap <C-n>      <Plug>(AICompleteAcceptLine)
 "inoremap <C-e>      <Plug>(AICompleteDismiss)
