@@ -266,8 +266,8 @@ function! s:GetBufferContextAroundCursor()
   let line = line('.')
   let col = col('.') - 1
 
-  let start_line = max([1, line - 30])
-  let end_line = min([line('$'), line + 20])
+  let start_line = max([1, line - 100])
+  let end_line = min([line('$'), line + 100])
   let lines = getline(start_line, end_line)
 
   " Insert cursor marker at current position
