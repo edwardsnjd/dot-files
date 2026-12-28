@@ -224,18 +224,9 @@ function! s:RequestSuggestion(_timer)
 endfunction
 
 function! s:ExecuteCompletionRequest()
-  " Write context to temporary file
-  let context = s:GetBufferContextAroundCursor()
-  let tmpfile = tempname()
-  call writefile(split(context, "\n"), tmpfile)
-
-  " Call external script with context file as stdin
   " Redirect stderr to null to avoid ollama interactive ANSI
-  let cmd = printf('%s < %s 2>/dev/null', g:llm_complete_script, tmpfile)
-  let suggestion = system(cmd)
-
-  " Clean up
-  call delete(tmpfile)
+  let cmd = g:llm_complete_script . ' 2>/dev/null'
+  let suggestion = system(cmd, s:GetBufferContextAroundCursor())
 
   " Remove trailing whitespace
   return substitute(suggestion, '\v[\n\t ]*$', '', '')
@@ -254,7 +245,7 @@ function! s:GetBufferContextAroundCursor()
   let current_line = lines[cursor_offset]
   let lines[cursor_offset] = strpart(current_line, 0, col) . '<@CURSOR@>' . strpart(current_line, col)
 
-  return join(lines, "\n")
+  return join(lines, "\n") . "\n"
 endfunction
 
 " ------------------
