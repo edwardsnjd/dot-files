@@ -252,7 +252,7 @@ function! s:GetBufferContextAroundCursor()
   " Insert cursor marker at current position
   let cursor_offset = line - start_line
   let current_line = lines[cursor_offset]
-  let lines[cursor_offset] = current_line[:col-1] . '<@CURSOR@>' . current_line[col:]
+  let lines[cursor_offset] = strpart(current_line, 0, col) . '<@CURSOR@>' . strpart(current_line, col)
 
   return join(lines, "\n")
 endfunction
