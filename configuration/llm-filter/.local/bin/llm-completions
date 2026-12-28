@@ -77,6 +77,7 @@ function BuildJsonPrompt() {
        prompt: $p,
        raw: true,
        stream: false,
+       think: false,
        options: {
          temperature: 0.3,
          num_predict: 10,
