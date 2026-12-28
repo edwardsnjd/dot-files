@@ -7,7 +7,7 @@
 "  - Displays suggestion as virtual text.
 "
 " Dependencies:
-" - Vim 8.0+ with +textprop feature.
+" - Vim 9.0.0067+ with +textprop feature (virtual text).
 " - Shell command for a completion (default: llm-completions).
 
 if exists('g:loaded_llm_complete')
@@ -20,7 +20,6 @@ let g:loaded_llm_complete = 1
 " ----------------------
 
 let g:llm_complete_script = get(g:, 'llm_complete_script', 'llm-completions')
-let g:llm_complete_model = get(g:, 'llm_complete_model', 'codellama:7b-code')
 
 " -------------------------
 " Enable/disable per buffer
@@ -29,7 +28,7 @@ let g:llm_complete_model = get(g:, 'llm_complete_model', 'codellama:7b-code')
 function! s:EnableCurrentBuffer()
   let b:llm_complete_enabled = 1
 
-  augroup VimAIComplete
+  augroup LlmComplete
     autocmd! * <buffer>
     autocmd InsertLeave <buffer> call s:ClearSuggestion()
     autocmd TextChangedI <buffer> call s:ClearSuggestionIfTextChanged()
@@ -39,7 +38,7 @@ function! s:EnableCurrentBuffer()
 endfunction
 
 function! s:DisableCurrentBuffer()
-  augroup VimAIComplete
+  augroup LlmComplete
     autocmd! * <buffer>
   augroup END
   call s:ClearSuggestion()
@@ -58,48 +57,41 @@ endfunction
 " Ghost text management
 " ---------------------
 
-let s:prop_type_defined = 0
 let s:prop_type_name = 'llm_complete_ghost_text'
 
 function! s:EnsureGhostTextProperty()
-  if s:prop_type_defined
-    return
-  endif
-
   if !has('textprop')
     echohl WarningMsg
-    echo "vim-ai-complete requires +textprop feature"
+    echo "llm-complete requires +textprop feature"
     echohl None
     return
   endif
 
-  try
+  if empty(prop_type_get(s:prop_type_name))
     call prop_type_add(s:prop_type_name, {
           \ 'highlight': 'Comment',
           \ 'priority': 100,
           \ })
-  catch /E969/
-    " Property type already exists
-  endtry
-
-  let s:prop_type_defined = 1
+  endif
 endfunction
 
 function! s:DisplayInlineGhostText(suggestion)
+  let lines = split(a:suggestion.text, "\n", 1)
+
   " Empty virtual text renders as garbage
-  if !empty(a:suggestion.lines[0])
+  if !empty(lines[0])
     call prop_add(a:suggestion.line, a:suggestion.col, {
           \ 'type': s:prop_type_name,
           \ 'bufnr': a:suggestion.bufnr,
-          \ 'text': a:suggestion.lines[0],
+          \ 'text': lines[0],
           \ })
   endif
 
-  for i in range(1, len(a:suggestion.lines) - 1)
+  for line in lines[1:]
     call prop_add(a:suggestion.line, 0, {
           \ 'type': s:prop_type_name,
           \ 'bufnr': a:suggestion.bufnr,
-          \ 'text': a:suggestion.lines[i],
+          \ 'text': line,
           \ 'text_align': 'below',
           \ })
   endfor
@@ -122,15 +114,13 @@ function! s:NextSuggestion()
   call s:QueueNextSuggestion()
 endfunction
 
-function! s:DisplaySuggestion(suggestion)
-  if empty(a:suggestion)
+function! s:DisplaySuggestion(text)
+  if empty(a:text)
     return
   endif
 
-  let suggestion_lines = split(a:suggestion, "\n", 1)
-
   let b:llm_complete_suggestion = {
-        \ 'lines': suggestion_lines,
+        \ 'text':  a:text,
         \ 'bufnr': bufnr('%'),
         \ 'line':  line('.'),
         \ 'col':   col('.'),
@@ -161,16 +151,7 @@ endfunction
 
 " Accept current suggestion or type tab
 function! AcceptSuggestionOrTab()
-  if !exists('b:llm_complete_suggestion')
-    return "\<Tab>"
-  endif
-
-  let suggestion = b:llm_complete_suggestion
-  call s:ClearSuggestion()
-
-  " Insert verbatim via register; typeahead/paste mode mangles whitespace
-  call setreg('z', join(suggestion.lines, "\n"))
-  return "\<C-r>\<C-o>z"
+  return exists('b:llm_complete_suggestion') ? "\<Cmd>AICompleteAccept\<CR>" : "\<Tab>"
 endfunction
 
 " Accept the start of the suggestion matching pattern; keep the rest as ghost text
@@ -179,7 +160,7 @@ function! s:AcceptSuggestionMatching(pattern)
     return
   endif
 
-  let suggestion = join(b:llm_complete_suggestion.lines, "\n")
+  let suggestion = b:llm_complete_suggestion.text
   call s:ClearSuggestion()
 
   let accepted = matchstr(suggestion, a:pattern)
@@ -217,10 +198,7 @@ function! s:RequestSuggestion(_timer)
     return
   endif
 
-  let suggestion = s:ExecuteCompletionRequest()
-  if !empty(suggestion)
-    call s:DisplaySuggestion(suggestion)
-  endif
+  call s:DisplaySuggestion(s:ExecuteCompletionRequest())
 endfunction
 
 function! s:ExecuteCompletionRequest()
@@ -269,7 +247,7 @@ command! AICompleteDismiss call s:ClearSuggestion()
 
 " Mappings:
 inoremap <Plug>(AICompleteSuggest) <Cmd>AICompleteSuggest<CR>
-inoremap <Plug>(AICompleteAccept)  <Cmd>AICompleteAccept<CR>
+inoremap <Plug>(AICompleteAccept) <Cmd>AICompleteAccept<CR>
 inoremap <Plug>(AICompleteAcceptLine) <Cmd>AICompleteAcceptLine<CR>
 inoremap <Plug>(AICompleteAcceptWord) <Cmd>AICompleteAcceptWord<CR>
 inoremap <Plug>(AICompleteDismiss) <Cmd>AICompleteDismiss<CR>
