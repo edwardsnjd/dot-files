@@ -37,20 +37,8 @@ function BuildPrompt() {
   local model="${1:?Missing model}"
 
   case "$model" in
-    "codellama:7b-code" \
-      | "codellama:13b-code" \
-      | "codellama-13b-code" \
-      | "codellama-13b-code:latest" \
-      ) BuildLlamaCodePrompt ;;
-    "qwen3-coder:30b" \
-      | "qwen3-coder" \
-      | "qwen3-coder:latest" \
-      | "qwen3-coder-code" \
-      | "qwen3-coder-code:latest" \
-      | "qwen3.5-code" \
-      | "qwen3.5-code:latest" \
-      | "qwen2.5-coder:1.5b" \
-      ) BuildQwenCodePrompt ;;
+    "codellama"*) BuildLlamaCodePrompt ;;
+    "qwen"* ) BuildQwenCodePrompt ;;
     *) BuildDefaultPrompt ;;
   esac
 }
