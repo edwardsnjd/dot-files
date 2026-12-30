@@ -137,7 +137,7 @@ function! s:DisplayInlineGhostText(suggestion)
   for line in lines[1:]
     call prop_add(a:suggestion.line, 0, {
           \ 'type': s:prop_type_name,
-          \ 'text': line,
+          \ 'text': line ==# '' ? ' ' : line,
           \ 'text_align': 'below',
           \ })
   endfor

@@ -86,6 +86,16 @@ function! s:TestOutput()
   endfor
 endfunction
 
+function! s:TestBlankGhostLines()
+  call s:Reset()
+  call s:Show("first\n\nthird")
+  let texts = map(prop_list(1, {
+        \ 'types': ['llm_complete_ghost_text'],
+        \ }), {_, property -> property.text})
+  call assert_equal(1, count(texts, ' '))
+  call assert_equal(0, count(texts, ''))
+endfunction
+
 function! s:TestLifecycle()
   call s:Reset()
   let request = s:Start(0.5, 'late', 0)
@@ -344,6 +354,7 @@ try
   call s:TestBoundsAndFallback()
   call s:TestFiles()
   call s:TestOutput()
+  call s:TestBlankGhostLines()
   call s:TestContext()
   call s:TestUnrelatedUnload()
   call s:TestAcceptance()
