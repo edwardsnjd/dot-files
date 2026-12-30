@@ -126,6 +126,9 @@ alias svn="svn --config-dir $XDG_CONFIG_HOME/subversion"
 # Ensure bash history directory exists
 mkdir -p "$(dirname "$HISTFILE")"
 
+# Get pi to send OSC clipboard even under tmux
+export PI_CLIPBOARD_OSC52=1
+
 # --- Manage PATH ---
 
 # Include homebrew binaries if present
