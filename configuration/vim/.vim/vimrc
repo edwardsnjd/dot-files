@@ -47,6 +47,7 @@ set undodir=~/.local/state/vim/undo// " Use complete path to build undo file pat
 call mkdir(&undodir, "p")
 
 " Swap files
+set updatetime=300
 set swapfile
 set directory=~/.local/state/vim/swap// " Use complete path to build swap file path
 call mkdir(&directory, "p")
