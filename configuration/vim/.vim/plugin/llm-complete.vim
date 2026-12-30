@@ -2,13 +2,14 @@
 "  llm-complete.vim - Minimal completion plugin
 "
 " Description:
-"  - Produces a suggested completion from the current cursor
-"  position by sending it through an external command.
+"  - Produces a suggested completion from the current cursor by sending bounded
+"  buffer context to an asynchronous external command.
 "  - Displays suggestion as virtual text.
 "
 " Dependencies:
-" - Vim 9.0.0067+ with +textprop feature (virtual text).
-" - Shell command for a completion (default: llm-completions).
+" - Vim 9.0.0067+ with +job, +channel, timers, and +textprop.
+" - A completion command configured as an argv List in g:llm_complete_command
+"   (default: ['llm-completions']).
 
 if exists('g:loaded_llm_complete')
   finish
@@ -19,7 +20,76 @@ let g:loaded_llm_complete = 1
 " External configuration
 " ----------------------
 
-let g:llm_complete_script = get(g:, 'llm_complete_script', 'llm-completions')
+let g:llm_complete_command = get(g:, 'llm_complete_command', ['llm-completions'])
+let g:llm_complete_timeout_ms = get(g:, 'llm_complete_timeout_ms', 30000)
+
+" -------------------
+" AI completion state
+" -------------------
+
+let s:active_request = {}
+let s:prop_type_name = 'llm_complete_ghost_text'
+if empty(prop_type_get(s:prop_type_name))
+  call prop_type_add(s:prop_type_name, {
+        \ 'highlight': 'Comment',
+        \ 'priority': 100,
+        \ })
+endif
+
+function! s:CurrentContext()
+  return {
+        \ 'line': line('.'),
+        \ 'col': col('.'),
+        \ 'changedtick': b:changedtick,
+        \ 'mode': mode(1),
+        \ }
+endfunction
+
+function! s:IsStale(context)
+  return empty(a:context)
+        \ || line('.') != a:context.line
+        \ || col('.') != a:context.col
+        \ || b:changedtick != a:context.changedtick
+        \ || mode(1) !=# a:context.mode
+endfunction
+
+function! s:FinalizeRequest(request, display_output)
+  if s:active_request isnot a:request
+    return
+  endif
+
+  let s:active_request = {}
+  call timer_stop(a:request.timeout_timer)
+  let suggestion = ''
+  try
+    if has_key(a:request, 'job')
+      call job_stop(a:request.job, 'kill')
+    endif
+    if a:display_output && !s:IsStale(a:request.context)
+      let suggestion = join(readfile(a:request.output_file, 'b'), "\n")
+      let suggestion = substitute(suggestion, '\v[\n\t ]*$', '', '')
+    endif
+  finally
+    call delete(a:request.input_file)
+    call delete(a:request.output_file)
+    if has_key(a:request, 'job')
+      unlet a:request.job
+    endif
+  endtry
+
+  call s:DisplaySuggestion(suggestion, a:request.context)
+endfunction
+
+function! s:CancelRequest(request)
+  call s:FinalizeRequest(a:request, 0)
+endfunction
+
+function! s:Dismiss()
+  if !empty(s:active_request)
+    call s:CancelRequest(s:active_request)
+  endif
+  call s:ClearSuggestion()
+endfunction
 
 " -------------------------
 " Enable/disable per buffer
@@ -27,22 +97,11 @@ let g:llm_complete_script = get(g:, 'llm_complete_script', 'llm-completions')
 
 function! s:EnableCurrentBuffer()
   let b:llm_complete_enabled = 1
-
-  augroup LlmComplete
-    autocmd! * <buffer>
-    autocmd InsertLeave <buffer> call s:ClearSuggestion()
-    autocmd TextChangedI <buffer> call s:ClearSuggestionIfTextChanged()
-  augroup END
-
-  call s:EnsureGhostTextProperty()
 endfunction
 
 function! s:DisableCurrentBuffer()
-  augroup LlmComplete
-    autocmd! * <buffer>
-  augroup END
-  call s:ClearSuggestion()
   let b:llm_complete_enabled = 0
+  call s:Dismiss()
 endfunction
 
 function! s:ToggleCurrentBuffer()
@@ -53,27 +112,16 @@ function! s:ToggleCurrentBuffer()
   endif
 endfunction
 
+function! s:InvalidateStaleContext()
+  let context = get(s:active_request, 'context', get(b:, 'llm_complete_suggestion', {}))
+  if s:IsStale(context)
+    call s:Dismiss()
+  endif
+endfunction
+
 " ---------------------
 " Ghost text management
 " ---------------------
-
-let s:prop_type_name = 'llm_complete_ghost_text'
-
-function! s:EnsureGhostTextProperty()
-  if !has('textprop')
-    echohl WarningMsg
-    echo "llm-complete requires +textprop feature"
-    echohl None
-    return
-  endif
-
-  if empty(prop_type_get(s:prop_type_name))
-    call prop_type_add(s:prop_type_name, {
-          \ 'highlight': 'Comment',
-          \ 'priority': 100,
-          \ })
-  endif
-endfunction
 
 function! s:DisplayInlineGhostText(suggestion)
   let lines = split(a:suggestion.text, "\n", 1)
@@ -82,7 +130,6 @@ function! s:DisplayInlineGhostText(suggestion)
   if !empty(lines[0])
     call prop_add(a:suggestion.line, a:suggestion.col, {
           \ 'type': s:prop_type_name,
-          \ 'bufnr': a:suggestion.bufnr,
           \ 'text': lines[0],
           \ })
   endif
@@ -90,73 +137,108 @@ function! s:DisplayInlineGhostText(suggestion)
   for line in lines[1:]
     call prop_add(a:suggestion.line, 0, {
           \ 'type': s:prop_type_name,
-          \ 'bufnr': a:suggestion.bufnr,
           \ 'text': line,
           \ 'text_align': 'below',
           \ })
   endfor
 endfunction
 
-function! s:RemoveGhostText(suggestion)
-  call prop_remove({
-        \ 'type': s:prop_type_name,
-        \ 'bufnr': a:suggestion.bufnr,
-        \ 'all': 1,
-        \ })
-endfunction
-
-" -------------------
-" AI completion state
-" -------------------
-
-function! s:NextSuggestion()
-  call s:ClearSuggestion()
-  call s:QueueNextSuggestion()
-endfunction
-
-function! s:DisplaySuggestion(text)
-  if empty(a:text)
+function! s:DisplaySuggestion(text, context)
+  if empty(a:text) || s:IsStale(a:context)
     return
   endif
 
-  let b:llm_complete_suggestion = {
-        \ 'text':  a:text,
-        \ 'bufnr': bufnr('%'),
-        \ 'line':  line('.'),
-        \ 'col':   col('.'),
-        \ }
-
+  let b:llm_complete_suggestion = extend({'text': a:text}, copy(a:context))
   call s:DisplayInlineGhostText(b:llm_complete_suggestion)
-  let b:llm_complete_suggestion.changedtick = b:changedtick
-endfunction
-
-function! s:ClearSuggestionIfTextChanged()
-  if exists('b:llm_complete_suggestion')
-        \ && b:llm_complete_suggestion.changedtick != b:changedtick
-    call s:ClearSuggestion()
-  endif
 endfunction
 
 function! s:ClearSuggestion()
   if exists('b:llm_complete_suggestion')
-    try
-      call s:RemoveGhostText(b:llm_complete_suggestion)
-    catch
-      " Silently fail
-    endtry
-
+    call prop_remove({
+          \ 'type': s:prop_type_name,
+          \ 'all': 1,
+          \ })
     unlet b:llm_complete_suggestion
   endif
 endfunction
 
-" Accept current suggestion or type tab
-function! AcceptSuggestionOrTab()
-  return exists('b:llm_complete_suggestion') ? "\<Cmd>AICompleteAccept\<CR>" : "\<Tab>"
+" --------------------------
+" Asynchronous job lifecycle
+" --------------------------
+
+function! s:NextSuggestion()
+  call s:Dismiss()
+
+  if !get(b:, 'llm_complete_enabled', 0)
+    return
+  endif
+
+  if type(g:llm_complete_command) != v:t_list || empty(g:llm_complete_command)
+    return
+  endif
+
+  let request = {
+        \ 'context': s:CurrentContext(),
+        \ 'input_file': tempname() . '.llm-complete-input',
+        \ 'output_file': tempname() . '.llm-complete-output',
+        \ 'timeout_timer': -1,
+        \ }
+  let s:active_request = request
+  try
+    call writefile(s:GetBufferContext(request.context), request.input_file, 'b')
+    let request.timeout_timer = timer_start(
+          \ g:llm_complete_timeout_ms,
+          \ function('s:RequestTimedOut', [request]))
+    let request.job = job_start(g:llm_complete_command, {
+          \ 'in_io': 'file',
+          \ 'in_name': request.input_file,
+          \ 'out_io': 'file',
+          \ 'out_name': request.output_file,
+          \ 'err_io': 'null',
+          \ 'exit_cb': function('s:JobExited', [request]),
+          \ })
+    if job_status(request.job) ==# 'fail'
+      call s:CancelRequest(request)
+    endif
+  catch
+    call s:CancelRequest(request)
+  endtry
 endfunction
 
-" Accept the start of the suggestion matching pattern; keep the rest as ghost text
+function! s:JobExited(request, _job, status)
+  call s:FinalizeRequest(a:request, a:status == 0)
+endfunction
+
+function! s:RequestTimedOut(request, _timer)
+  call s:CancelRequest(a:request)
+endfunction
+
+function! s:GetBufferContext(context)
+  let start_line = max([1, a:context.line - 100])
+  let lines = getline(start_line, a:context.line + 100)
+  let cursor_offset = a:context.line - start_line
+  let current_line = lines[cursor_offset]
+  let byte_col = a:context.col - 1
+  let lines[cursor_offset] = strpart(current_line, 0, byte_col)
+        \ . '<@CURSOR@>' . strpart(current_line, byte_col)
+  return lines + ['']
+endfunction
+
+" ---------------------
+" Suggestion acceptance
+" ---------------------
+
+function! AcceptSuggestionOrTab()
+  if s:IsStale(get(b:, 'llm_complete_suggestion', {}))
+    call s:ClearSuggestion()
+    return "\<Tab>"
+  endif
+  return "\<Cmd>AICompleteAccept\<CR>"
+endfunction
+
 function! s:AcceptSuggestionMatching(pattern)
-  if !exists('b:llm_complete_suggestion')
+  if s:IsStale(get(b:, 'llm_complete_suggestion', {}))
+    call s:ClearSuggestion()
     return
   endif
 
@@ -168,16 +250,16 @@ function! s:AcceptSuggestionMatching(pattern)
 
   let remainder = suggestion[len(accepted):]
   if empty(remainder)
-    call s:QueueNextSuggestion()
+    call s:NextSuggestion()
   else
-    call s:DisplaySuggestion(remainder)
+    call s:DisplaySuggestion(remainder, s:CurrentContext())
   endif
 endfunction
 
 function! s:InsertAtCursor(text)
-  let line = getline('.')
-  let before_cursor = strpart(line, 0, col('.') - 1)
-  let after_cursor = strpart(line, col('.') - 1)
+  let current_line = getline('.')
+  let before_cursor = strpart(current_line, 0, col('.') - 1)
+  let after_cursor = strpart(current_line, col('.') - 1)
 
   let new_lines = split(a:text, "\n", 1)
   let new_lines[0] = before_cursor . new_lines[0]
@@ -189,46 +271,15 @@ function! s:InsertAtCursor(text)
   call cursor(line('.') + len(new_lines) - 1, cursor_col)
 endfunction
 
-function! s:QueueNextSuggestion()
-  call timer_start(5, function('s:RequestSuggestion'))
-endfunction
-
-function! s:RequestSuggestion(_timer)
-  if !get(b:, 'llm_complete_enabled', 0)
-    return
-  endif
-
-  call s:DisplaySuggestion(s:ExecuteCompletionRequest())
-endfunction
-
-function! s:ExecuteCompletionRequest()
-  " Redirect stderr to null to avoid ollama interactive ANSI
-  let cmd = g:llm_complete_script . ' 2>/dev/null'
-  let suggestion = system(cmd, s:GetBufferContextAroundCursor())
-
-  " Remove trailing whitespace
-  return substitute(suggestion, '\v[\n\t ]*$', '', '')
-endfunction
-
-function! s:GetBufferContextAroundCursor()
-  let line = line('.')
-  let col = col('.') - 1
-
-  let start_line = max([1, line - 100])
-  let end_line = min([line('$'), line + 100])
-  let lines = getline(start_line, end_line)
-
-  " Insert cursor marker at current position
-  let cursor_offset = line - start_line
-  let current_line = lines[cursor_offset]
-  let lines[cursor_offset] = strpart(current_line, 0, col) . '<@CURSOR@>' . strpart(current_line, col)
-
-  return join(lines, "\n") . "\n"
-endfunction
-
 " ------------------
 " External interface
 " ------------------
+
+augroup LlmComplete
+  autocmd!
+  autocmd TextChanged,TextChangedI,TextChangedP,CursorMoved,CursorMovedI,ModeChanged * call s:InvalidateStaleContext()
+  autocmd BufLeave,WinLeave * call s:Dismiss()
+augroup END
 
 " Commands:
 command! AICompleteEnable call s:EnableCurrentBuffer()
@@ -243,7 +294,7 @@ command! AICompleteAcceptLine call s:AcceptSuggestionMatching('\v^[^\n]*\n?')
 " characters, then trailing spaces or tabs on the same line.
 " Not \S: in Vim it also matches newline, so a word would run onto the next line.
 command! AICompleteAcceptWord call s:AcceptSuggestionMatching('\v^\_s*[^ \t\n]+[ \t]*')
-command! AICompleteDismiss call s:ClearSuggestion()
+command! AICompleteDismiss call s:Dismiss()
 
 " Mappings:
 inoremap <Plug>(AICompleteSuggest) <Cmd>AICompleteSuggest<CR>
