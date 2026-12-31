@@ -45,6 +45,20 @@
         { "id": "ministral-3:latest" },
         { "id": "ministral-ctx:latest" },
         { "id": "muse-glimmer:30b-mlx" },
+        {
+          "id": "muse-glimmer-1.5:30b",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "minimal": null,
+            "low": "low",
+            "medium": "medium",
+            "high": "high",
+            "xhigh": "xhigh"
+          },
+          "compat": {
+            "thinkingFormat": "qwen"
+          }
+        },
         { "id": "nemotron-3-nano:4b" },
         { "id": "nemotron-3-nano:latest" },
         { "id": "nemotron-3.5-lightning:30b-mlx" },
@@ -76,8 +90,34 @@
         { "id": "qwen3.6:35b-mlx" },
         { "id": "qwen3.6:35b" },
         { "id": "qwen3.6:latest" },
-        { "id": "qwen3.8:27b-mlx" },
-        { "id": "qwen4:latest" }
+        {
+          "id": "qwen3.8:27b-mlx",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "minimal": null,
+            "low": "low",
+            "medium": "medium",
+            "high": null,
+            "xhigh": "xhigh"
+          },
+          "compat": {
+            "thinkingFormat": "qwen"
+          }
+        },
+        {
+          "id": "qwen4:latest",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "minimal": null,
+            "low": "low",
+            "medium": null,
+            "high": "high",
+            "xhigh": "xhigh"
+          },
+          "compat": {
+            "thinkingFormat": "qwen"
+          }
+        }
       ]
     },
     "inceptionlabs": {
