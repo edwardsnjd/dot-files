@@ -1218,6 +1218,12 @@ Extract the JSON scene embedded in an Excalidraw PNG export.
 
 Example: `./excalidraw-helper < diagram.png > scene.json`
 
+### gpg-photo-viewer
+
+Display a gpg photo ID image in the terminal.
+
+Example: `./gpg-photo-viewer photo.jpg`
+
 ### pie-bar
 
 Generate terminal-based pie and bar charts.

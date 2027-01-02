@@ -1,0 +1,13 @@
+#! /usr/bin/env bash
+
+# NAME
+#   gpg-photo-viewer - Show gpg photo IDs in the terminal (gpg gives no tty)
+#
+# USAGE
+#   gpg-photo-viewer <image-file>
+#
+# DEPENDENCIES
+#   render - to render photo
+
+exec </dev/tty >/dev/tty 2>&1
+exec render "$1"
